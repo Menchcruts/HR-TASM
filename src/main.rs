@@ -40,19 +40,18 @@ fn main() -> Result<(), &'static str> {
 
     for port in low_port..=high_port {
         let socket_addr = SocketAddr::new(address, port);
-        println!("Scanning {:?}", socket_addr);
         let msg = port.format_into(&mut num_buffer);
         for _ in 0..10 {
             let _ = socket.send_to(msg.as_bytes(), socket_addr);
         }
-        if let Ok((_, addr)) = socket.recv_from(&mut buf) {
-            let recieved_port = addr.port();
-            // let msg = str::from_utf8(&buf).map_err(|_| "Invalid response")?;
+    }
 
-            if recieved_port == port && !open_ports.contains(&port) {
-                open_ports.insert(port);
-                // println!("Port {} is open. {}", recieved_port, msg);
-            }
+    println!("Finished initial probe");
+    println!("Listening for responses...");
+
+    while let Ok((_, addr)) = socket.recv_from(&mut buf) {
+        if addr.ip() == address {
+            open_ports.insert(addr.port());
         }
     }
 
