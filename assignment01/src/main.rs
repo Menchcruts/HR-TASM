@@ -82,9 +82,21 @@ fn main() -> Result<(), &'static str> {
 
     // Loop until we don't recieve any more responses
     // Save port numbers of responses meant for us
-    while let Ok((_, addr)) = socket.recv_from(&mut []) {
-        if addr.ip() == config.dest_address {
-            open_ports.insert(addr.port());
+    loop {
+        match socket.recv_from(&mut []) {
+            Ok((_, addr)) if addr.ip() == config.dest_address => {
+                open_ports.insert(addr.port());
+            }
+            Ok(_) => continue, // Unrelated address
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) =>
+            {
+                break;
+            }
+            Err(_) => continue, // Unrelated errors
         }
     }
 
